@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:window_manager/window_manager.dart';
 
 class GameScreen extends StatefulWidget {
   final int numberOfTeams;
@@ -22,6 +21,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   late List<List<int?>> grid;
+  List<List<List<int?>>> _history = [];
   int selectedTeam = 0;
 
   static const List<String> arabicLetters = [
@@ -66,6 +66,21 @@ class _GameScreenState extends State<GameScreen> {
       widget.gridSize,
       (_) => List.generate(widget.gridSize, (_) => null),
     );
+    _history.clear();
+  }
+
+  void _saveState() {
+    final newState = grid
+        .map((row) => row.map((cell) => cell).toList())
+        .toList();
+    _history.add(newState);
+  }
+
+  void _undo() {
+    if (_history.isEmpty) return;
+    setState(() {
+      grid = _history.removeLast();
+    });
   }
 
   Map<int, int> get teamScores {
@@ -85,6 +100,8 @@ class _GameScreenState extends State<GameScreen> {
 
   void _onCellTap(int row, int col) {
     if (grid[row][col] != null) return;
+
+    _saveState();
 
     setState(() {
       grid[row][col] = selectedTeam;
@@ -114,13 +131,8 @@ class _GameScreenState extends State<GameScreen> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () async {
-          final isFullScreen = await windowManager.isFullScreen();
-          if (isFullScreen) {
-            await windowManager.setFullScreen(false);
-          } else {
-            Navigator.of(context).pop();
-          }
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          Navigator.of(context).pop();
         },
       },
       child: Focus(
@@ -185,30 +197,71 @@ class _GameScreenState extends State<GameScreen> {
                         // Team selector
                         Expanded(child: _buildTeamSelector(scores)),
 
-                        // Reset button
+                        // Action Buttons
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: GestureDetector(
-                            onTap: _resetGame,
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.white10),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  'إعادة',
-                                  style: TextStyle(
-                                    color: Colors.white54,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 16,
+                          child: Column(
+                            children: [
+                              // Undo button
+                              GestureDetector(
+                                onTap: _history.isEmpty ? null : _undo,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _history.isEmpty
+                                        ? Colors.white.withOpacity(0.02)
+                                        : Colors.white.withOpacity(0.05),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: _history.isEmpty
+                                          ? Colors.white.withOpacity(0.02)
+                                          : Colors.white10,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      'تراجع',
+                                      style: TextStyle(
+                                        color: _history.isEmpty
+                                            ? Colors.white24
+                                            : Colors.white54,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 16,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 12),
+                              // Reset button
+                              GestureDetector(
+                                onTap: _resetGame,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.05),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.white10),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'إعادة',
+                                      style: TextStyle(
+                                        color: Colors.white54,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -384,8 +437,31 @@ class _GameScreenState extends State<GameScreen> {
     final teamIndex = grid[row][col];
     final isEmpty = teamIndex == null;
     final color = isEmpty
-        ? const Color(0xFF1e1e30)
+        ? const Color(
+            0xFF282840,
+          ) // Slightly lighter than background to show facets
         : widget.teamColors[teamIndex];
+
+    Widget? label;
+    if (isEmpty) {
+      label = Center(
+        child: Text(
+          '${row + 1}${arabicLetters[col]}',
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.3),
+            fontWeight: FontWeight.bold,
+            fontSize: size * 0.4,
+            shadows: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.5),
+                blurRadius: 2,
+                offset: const Offset(1, 1),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return GestureDetector(
       onTap: () => _onCellTap(row, col),
@@ -395,18 +471,98 @@ class _GameScreenState extends State<GameScreen> {
         width: size - 3,
         height: size - 3,
         margin: const EdgeInsets.all(1.5),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(
-            color: isEmpty ? Colors.white.withOpacity(0.08) : color,
-            width: 1,
-          ),
-          boxShadow: isEmpty
-              ? null
-              : [BoxShadow(color: color.withOpacity(0.4), blurRadius: 8)],
-        ),
+        child: _buildGemCell(color, size, child: label),
       ),
     );
   }
+
+  Widget _buildGemCell(Color color, double size, {Widget? child}) {
+    return Stack(
+      children: [
+        // 1. Shadow (Base Container)
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.5),
+                offset: const Offset(2, 3),
+                blurRadius: 5,
+              ),
+            ],
+          ),
+        ),
+
+        // 2. Faceted Gem (Custom Painter)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: CustomPaint(
+            size: Size(size, size),
+            painter: GemPainter(color: color),
+          ),
+        ),
+
+        // 3. Optional Child (Label)
+        // Placing it here puts it ON TOP of the facets but UNDER the gloss
+        if (child != null) Positioned.fill(child: child),
+      ],
+    );
+  }
+}
+
+class GemPainter extends CustomPainter {
+  final Color color;
+
+  GemPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // slight blur to soften the edges (The "Not that sharp" request)
+    final Paint paint = Paint()
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
+
+    final Path path = Path();
+    final double halfWidth = size.width / 2;
+    final double halfHeight = size.height / 2;
+    final Offset center = Offset(halfWidth, halfHeight);
+
+    // Top Facet (Lighter)
+    paint.color = Color.lerp(color, Colors.white, 0.3)!; // Reduced contrast
+    path.moveTo(0, 0);
+    path.lineTo(size.width, 0);
+    path.lineTo(center.dx, center.dy);
+    path.close();
+    canvas.drawPath(path, paint);
+
+    // Right Facet (Darker)
+    path.reset();
+    paint.color = Color.lerp(color, Colors.black, 0.1)!; // Less black
+    path.moveTo(size.width, 0);
+    path.lineTo(size.width, size.height);
+    path.lineTo(center.dx, center.dy);
+    path.close();
+    canvas.drawPath(path, paint);
+
+    // Bottom Facet (Darkest)
+    path.reset();
+    paint.color = Color.lerp(color, Colors.black, 0.2)!; // Less black
+    path.moveTo(size.width, size.height);
+    path.lineTo(0, size.height);
+    path.lineTo(center.dx, center.dy);
+    path.close();
+    canvas.drawPath(path, paint);
+
+    // Left Facet (Lightest/Medium)
+    path.reset();
+    paint.color = Color.lerp(color, Colors.white, 0.05)!; // Reduced contrast
+    path.moveTo(0, size.height);
+    path.lineTo(0, 0);
+    path.lineTo(center.dx, center.dy);
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
