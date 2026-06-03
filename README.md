@@ -1,60 +1,61 @@
 # Trabee3 (ترابيع)
 
-Trabee3 is an engaging Flutter-based grid strategy game where teams compete to conquer territory by clicking cells. The goal is simple: select a cell to claim it for your team and dominate the board!
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Game](https://img.shields.io/badge/Type-Grid%20Strategy-success)](#features)
+
+A Flutter grid strategy game where teams compete to claim cells and control the board. The app is designed for quick local multiplayer sessions with configurable teams, colors, and board sizes.
 
 ## Features
 
-- **Strategic Gameplay**: Claim cells to expand your territory.
-- **Team Customization**: Create up to 8 teams with custom names and distinct colors.
-- **Grid Dynamics**: Choose from different grid sizes (6x6, 10x10, 15x15) for varied difficulty.
-- **Full Customization**: Rename teams, select colors, and manage team counts.
-- **Arabic Language Support**: Fully localized interface with Arabic numerals and text.
-- **Full Screen Mode**: Immersive gameplay experience.
-- **Responsive Design**: Adapts beautifully to different screen sizes.
+- Team-based cell claiming gameplay.
+- Configurable team names, colors, and team count.
+- Multiple grid sizes for short or longer matches.
+- Arabic interface and Arabic numerals.
+- Fullscreen desktop experience.
+- Responsive UI for different screen sizes.
+- Lightweight Flutter codebase with a clear screen-based structure.
 
-## Getting Started
+## Tech Stack
 
-### Prerequisites
+- Flutter and Dart.
+- `google_fonts` for typography.
+- `window_manager` for desktop fullscreen and window behavior.
 
-- Flutter SDK (latest stable version recommended)
-- Dart SDK
-- Git
+## Architecture
 
-### Installation
+```text
+lib/
+├── main.dart                         # App bootstrap and desktop window setup
+└── screens/
+    ├── settings_screen.dart          # Team and board configuration
+    └── game_screen.dart              # Main grid gameplay
+```
 
-1.  **Clone the repository**:
-    ```bash
-    git clone https://github.com/A-Altanahy/trabee3.git
-    cd trabee3
-    ```
+## Running Locally
 
-2.  **Install dependencies**:
-    ```bash
-    flutter pub get
-    ```
+```bash
+git clone https://github.com/A-Altanahy/trabee3.git
+cd trabee3
+flutter pub get
+flutter run -d windows
+```
 
-3.  **Run the application**:
-    ```bash
-    flutter run
-    ```
-    Typically, for Windows desktop:
-    ```bash
-    flutter run -d windows
-    ```
+For another available target:
 
-## Development
+```bash
+flutter run -d chrome
+flutter run -d macos
+flutter run -d linux
+```
 
-This project follows standard Flutter project structure. Key directories:
+## Testing
 
-- `lib/main.dart`: Application entry point.
-- `lib/screens/game_screen.dart`: Core game logic and UI.
-- `lib/screens/settings_screen.dart`: Configuration and menu screen.
+```bash
+flutter test
+```
 
-## License
+## Portfolio Focus
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Acknowledgments
-
-- Built with Flutter.
-- Uses `window_manager` for desktop window control.
+This project demonstrates a compact Flutter game loop, configurable UI state, responsive layout decisions, and desktop-friendly interaction design.
